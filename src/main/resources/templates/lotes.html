@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingreso de Lote - Minimarket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar(${usuario}, 'lotes')}"></div>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <!-- Formulario ECUS05 -->
+        <div class="col-12 col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-plus-square me-2"></i>Ingreso de Lote</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${exito}" class="alert alert-success" th:text="${exito}"></div>
+                    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+                    <form th:action="@{/lotes/guardar}" method="post" novalidate>
+                        <div class="mb-3">
+                            <label for="idProducto" class="form-label fw-semibold">Producto</label>
+                            <select id="idProducto" name="idProducto" class="form-select">
+                                <option value="">-- Seleccione un producto --</option>
+                                <option th:each="p : ${productos}" th:value="${p.idProducto}"
+                                        th:text="${p.nombre} + ' (Stock actual: ' + ${p.stockTotal} + ')'"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="codigoLote" class="form-label fw-semibold">Código de Lote</label>
+                            <input type="text" id="codigoLote" name="codigoLote" class="form-control" placeholder="Ej. LT-2026-01">
+                        </div>
+                        <div class="mb-3">
+                            <label for="cantidad" class="form-label fw-semibold">Cantidad</label>
+                            <input type="number" id="cantidad" name="cantidad" class="form-control" placeholder="Ej. 24">
+                        </div>
+                        <div class="mb-3">
+                            <label for="fechaVencimiento" class="form-label fw-semibold">Fecha de Vencimiento</label>
+                            <input type="date" id="fechaVencimiento" name="fechaVencimiento" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Guardar Lote</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Lotes Registrados -->
+        <div class="col-12 col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-boxes me-1"></i>Lotes Activos en Almacén
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th class="text-center">Cant.</th>
+                                <th>Vencimiento</th>
+                                <th class="text-center">Alerta</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="lote : ${lotes}">
+                                <td class="fw-semibold" th:text="${lote.codigoLote}">LT-1001</td>
+                                <td th:text="${lote.nombreProducto}">Producto</td>
+                                <td class="text-center fw-bold" th:text="${lote.cantidad}">24</td>
+                                <td th:text="${lote.fechaVencimiento}">2026-12-01</td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${lote.estadoAlerta == 'ROJO'} ? 'bg-danger' : (${lote.estadoAlerta == 'AMARILLO'} ? 'bg-warning text-dark' : 'bg-success')"
+                                          th:text="${lote.estadoAlerta}">VERDE</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

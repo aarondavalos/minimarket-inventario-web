@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alertas Automáticas WhatsApp (CU11) - Minimarket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar(${usuario}, 'alertas')}"></div>
+
+<div class="container pb-5">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-whatsapp text-success me-2"></i>Centro de Alertas Automáticas (CU11)</h3>
+        <small class="text-muted">Disparador automático de Stock Mínimo y Lotes en Alerta Roja (&lt; 7 días) hacia el WhatsApp del Administrador</small>
+    </div>
+
+    <div th:if="${exito}" class="alert alert-success shadow-sm" th:text="${exito}"></div>
+    <div th:if="${error}" class="alert alert-warning shadow-sm" th:text="${error}"></div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-7">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-danger text-white py-3 fw-bold">
+                    <i class="bi bi-exclamation-octagon-fill me-2"></i>Productos en Stock Mínimo — Reposición Urgente
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(productosBajoStock)}" class="alert alert-success m-3 mb-3">
+                        Todos los productos se encuentran por encima de su stock mínimo.
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(productosBajoStock)}">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-center">Stock Actual</th>
+                                <th class="text-center">Stock Mínimo</th>
+                                <th class="text-center">Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${productosBajoStock}">
+                                <td class="fw-semibold" th:text="${p.nombre}">Producto</td>
+                                <td class="text-center fw-bold text-danger" th:text="${p.stockTotal} + ' u.'">6 u.</td>
+                                <td class="text-center" th:text="${p.stockMinimo} + ' u.'">8 u.</td>
+                                <td class="text-center"><span class="badge bg-danger">REPONER</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-dark py-3 fw-bold">
+                    <i class="bi bi-clock-history me-2"></i>Lotes en Alerta Roja (&lt; 7 días para vencer)
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(lotesCriticos)}" class="alert alert-success m-3 mb-3">
+                        No existen lotes próximos a caducar en los próximos 7 días.
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(lotesCriticos)}">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Lote</th>
+                                <th>Producto</th>
+                                <th class="text-center">Cantidad</th>
+                                <th class="text-center">Vence en</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="l : ${lotesCriticos}">
+                                <td class="fw-semibold" th:text="${l.codigoLote}">LT-1001</td>
+                                <td th:text="${l.nombreProducto}">Producto</td>
+                                <td class="text-center fw-bold" th:text="${l.cantidad} + ' u.'">24 u.</td>
+                                <td class="text-center"><span class="badge bg-danger" th:text="${l.diasRestantes} + ' días'">3 días</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white py-3 fw-bold" style="background-color: #075E54;">
+                    <i class="bi bi-whatsapp me-2"></i>Notificación WhatsApp al Administrador
+                </div>
+                <div class="card-body" style="background-color: #ECE5DD;">
+                    <div class="mb-3 bg-white p-3 rounded shadow-sm">
+                        <label for="telAdmin" class="form-label fw-semibold small mb-1">Número WhatsApp del Administrador (Perú 51...)</label>
+                        <input type="text" id="telAdmin" class="form-control form-control-sm" th:value="${telefono}" placeholder="Ej. 51976178381">
+                    </div>
+
+                    <div class="p-3 rounded shadow-sm mb-3" style="background-color: #DCF8C6; border: 1px solid #B2DFDB;">
+                        <pre id="waTexto" class="mb-0" style="white-space: pre-wrap; font-family: inherit; font-size: 0.88rem;" th:text="${mensajeWhatsApp}"></pre>
+                    </div>
+
+                    <form th:if="${autoActivo}" th:action="@{/alertas/enviar-auto}" method="post" class="mb-2">
+                        <button type="submit" class="btn btn-dark w-100 fw-bold py-2">
+                            <i class="bi bi-send-fill me-2"></i>Disparar Automático al Celular (Bot en Segundo Plano)
+                        </button>
+                    </form>
+
+                    <button type="button" onclick="enviarWhatsApp()" class="btn btn-success w-100 fw-bold py-2">
+                        <i class="bi bi-whatsapp me-2"></i>Abrir y Enviar en WhatsApp (+<span th:text="${telefono}">51976178381</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function enviarWhatsApp() {
+        let tel = document.getElementById('telAdmin').value.replace(/[^0-9]/g, '');
+        if (tel.length === 9) {
+            tel = '51' + tel;
+        }
+        if (!tel) {
+            alert('Ingrese un número de WhatsApp válido.');
+            return;
+        }
+        const texto = document.getElementById('waTexto').innerText;
+        const url = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texto);
+        window.open(url, '_blank');
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

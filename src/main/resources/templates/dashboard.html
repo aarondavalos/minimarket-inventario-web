@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Alertas - Minimarket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar(${usuario}, 'dashboard')}"></div>
+
+<div class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold mb-0">Dashboard de Alertas de Vencimiento</h3>
+            <small class="text-muted">Monitoreo en tiempo real por lote (FEFO - Primero en vencer, primero en salir)</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/alertas}" class="btn btn-success">
+                <i class="bi bi-whatsapp me-1"></i>Centro de Alertas WhatsApp
+            </a>
+            <a th:href="@{/lotes}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Ingreso de Lote
+            </a>
+        </div>
+    </div>
+
+    <!-- Banner Automático CU11 si existen productos en Stock Mínimo -->
+    <div th:if="${resumen.stockBajo > 0}" class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center shadow-sm mb-4">
+        <div>
+            <i class="bi bi-bell-fill me-2"></i>
+            <strong>ALERTA AUTOMÁTICA DE REPOSICIÓN (CU11):</strong>
+            Hay <strong th:text="${resumen.stockBajo}">1</strong> producto(s) en nivel de stock mínimo o inferior que requieren compra urgente.
+        </div>
+        <a th:href="@{/alertas}" class="btn btn-sm btn-success fw-semibold mt-2 mt-md-0">
+            <i class="bi bi-whatsapp me-1"></i>Ver y Enviar por WhatsApp
+        </a>
+    </div>
+
+    <!-- Tarjetas Semáforo + Stock Mínimo -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-3">
+            <div class="card text-white bg-danger shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase mb-1">Alerta Roja (&lt; 7 días)</h6>
+                    <h2 class="fw-bold mb-0" th:text="${resumen.totalRojo} + ' Lotes'">0 Lotes</h2>
+                    <small class="d-block mt-2">Retiro o liquidación urgente</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-3">
+            <div class="card text-dark bg-warning shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase mb-1">Alerta Amarilla (7–15 d)</h6>
+                    <h2 class="fw-bold mb-0" th:text="${resumen.totalAmarillo} + ' Lotes'">0 Lotes</h2>
+                    <small class="d-block mt-2">Promoción / exhibición</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-3">
+            <div class="card text-white bg-success shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase mb-1">Stock Óptimo (&gt; 15 d)</h6>
+                    <h2 class="fw-bold mb-0" th:text="${resumen.totalVerde} + ' Lotes'">0 Lotes</h2>
+                    <small class="d-block mt-2">Rotación sin riesgo</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-3">
+            <div class="card text-white bg-dark shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="card-title text-uppercase mb-1 text-warning">Stock Mínimo (CU11)</h6>
+                    <h2 class="fw-bold mb-0" th:text="${resumen.stockBajo} + ' Prod.'">0 Prod.</h2>
+                    <small class="d-block mt-2">Requieren reposición</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros y Tabla Priorizada -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center py-3">
+            <span class="fw-bold"><i class="bi bi-list-ul me-1"></i>Lotes Activos Priorizados por Caducidad</span>
+            <div class="btn-group btn-group-sm mt-2 mt-md-0">
+                <a th:href="@{/dashboard(estado='TODOS')}" class="btn" th:classappend="${estadoActual == 'TODOS'} ? 'btn-dark' : 'btn-outline-dark'">Todos</a>
+                <a th:href="@{/dashboard(estado='ROJO')}" class="btn" th:classappend="${estadoActual == 'ROJO'} ? 'btn-danger' : 'btn-outline-danger'">Rojo</a>
+                <a th:href="@{/dashboard(estado='AMARILLO')}" class="btn" th:classappend="${estadoActual == 'AMARILLO'} ? 'btn-warning' : 'btn-outline-warning'">Amarillo</a>
+                <a th:href="@{/dashboard(estado='VERDE')}" class="btn" th:classappend="${estadoActual == 'VERDE'} ? 'btn-success' : 'btn-outline-success'">Verde</a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(lotes)}" class="alert alert-info m-3 mb-3">
+                Inventario vacío, no hay alertas para mostrar en este filtro.
+            </div>
+            <div class="table-responsive" th:unless="${#lists.isEmpty(lotes)}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Lote</th>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th class="text-center">Stock Lote</th>
+                        <th>Fecha Vencimiento</th>
+                        <th class="text-center">Días Restantes</th>
+                        <th class="text-center">Estado</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="lote : ${lotes}">
+                        <td class="fw-semibold" th:text="${lote.codigoLote}">LT-1001</td>
+                        <td th:text="${lote.nombreProducto}">Producto</td>
+                        <td th:text="${lote.nombreCategoria}">Categoría</td>
+                        <td class="text-center fw-bold" th:text="${lote.cantidad} + ' unid.'">10</td>
+                        <td th:text="${lote.fechaVencimiento}">2026-11-30</td>
+                        <td class="text-center fw-bold"
+                            th:classappend="${lote.estadoAlerta == 'ROJO'} ? 'text-danger' : (${lote.estadoAlerta == 'AMARILLO'} ? 'text-warning' : 'text-success')"
+                            th:text="${lote.diasRestantes} + ' días'">5 días</td>
+                        <td class="text-center">
+                            <span class="badge"
+                                  th:classappend="${lote.estadoAlerta == 'ROJO'} ? 'bg-danger' : (${lote.estadoAlerta == 'AMARILLO'} ? 'bg-warning text-dark' : 'bg-success')"
+                                  th:text="${lote.estadoAlerta}">ROJO</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
