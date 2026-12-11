@@ -43,7 +43,7 @@ public class MovimientoService {
     }
 
     @Transactional
-    public void registrarSalidaOMerma(Long idLote, Integer cantidad, String tipo, String observacion, Usuario usuario) {
+    public Producto registrarSalidaOMerma(Long idLote, Integer cantidad, String tipo, String observacion, Usuario usuario) {
         if (idLote == null || cantidad == null || tipo == null || tipo.isBlank()) {
             throw new IllegalArgumentException("Debe completar todos los campos obligatorios.");
         }
@@ -89,6 +89,8 @@ public class MovimientoService {
                     + "Accion requerida: Gestionar reposicion urgente.";
             whatsAppService.enviarMensaje(alerta);
         }
+
+        return producto;
     }
 
     public BigDecimal calcularValorPorTipo(String tipo) {
