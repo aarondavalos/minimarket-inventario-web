@@ -32,6 +32,9 @@ public class MovimientoService {
     @Autowired
     private MovimientoMapper movimientoMapper;
 
+    @Autowired
+    private WhatsAppService whatsAppService;
+
     public List<MovimientoDTO> listarTodosDTO() {
         return movimientoRepository.findAllByOrderByFechaRegistroDesc()
                 .stream()
@@ -40,7 +43,7 @@ public class MovimientoService {
     }
 
     @Transactional
-    public Producto registrarSalidaOMerma(Long idLote, Integer cantidad, String tipo, String observacion, Usuario usuario) {
+    public void registrarSalidaOMerma(Long idLote, Integer cantidad, String tipo, String observacion, Usuario usuario) {
         if (idLote == null || cantidad == null || tipo == null || tipo.isBlank()) {
             throw new IllegalArgumentException("Debe completar todos los campos obligatorios.");
         }
@@ -62,12 +65,12 @@ public class MovimientoService {
         // Descontar del stock total del producto
         Producto producto = lote.getProducto();
         producto.setStockTotal(Math.max(0, producto.getStockTotal() - cantidad));
-        Producto actualizado = productoService.actualizar(producto);
+        productoService.actualizar(producto);
 
         // Guardar movimiento
         Movimiento mov = new Movimiento();
         mov.setLote(lote);
-        mov.setProducto(actualizado);
+        mov.setProducto(producto);
         mov.setUsuario(usuario);
         mov.setTipo(tipo.toUpperCase());
         mov.setCantidad(cantidad);
@@ -75,7 +78,17 @@ public class MovimientoService {
         mov.setFechaRegistro(LocalDateTime.now());
         movimientoRepository.save(mov);
 
-        return actualizado;
+        // Disparador automatico CU11: alerta real por WhatsApp si Stock Total <= Stock Minimo
+        if (producto.getStockTotal() != null && producto.getStockMinimo() != null
+                && producto.getStockTotal() <= producto.getStockMinimo()) {
+            String alerta = "*ALERTA AUTOMATICA CU11 - STOCK MINIMO*\n\n"
+                    + "Producto: " + producto.getNombre() + "\n"
+                    + "Movimiento: " + tipo.toUpperCase() + " (-" + cantidad + " unid.)\n"
+                    + "Stock actual: " + producto.getStockTotal() + " unid.\n"
+                    + "Stock minimo: " + producto.getStockMinimo() + " unid.\n\n"
+                    + "Accion requerida: Gestionar reposicion urgente.";
+            whatsAppService.enviarMensaje(alerta);
+        }
     }
 
     public BigDecimal calcularValorPorTipo(String tipo) {
