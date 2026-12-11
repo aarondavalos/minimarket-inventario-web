@@ -11,68 +11,76 @@
 <div th:replace="~{fragments/navbar :: navbar(${usuario}, 'dashboard')}"></div>
 
 <div class="container pb-5">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
         <div>
             <h3 class="fw-bold mb-0">Dashboard de Alertas de Vencimiento</h3>
             <small class="text-muted">Monitoreo en tiempo real por lote (FEFO - Primero en vencer, primero en salir)</small>
         </div>
-        <div class="d-flex gap-2">
-            <a th:href="@{/alertas}" class="btn btn-success">
-                <i class="bi bi-whatsapp me-1"></i>Centro de Alertas WhatsApp
-            </a>
+        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+            <form th:action="@{/dashboard/enviar-alerta}" method="post" class="m-0">
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-whatsapp me-1"></i>Enviar Alerta WhatsApp
+                </button>
+            </form>
             <a th:href="@{/lotes}" class="btn btn-primary">
                 <i class="bi bi-plus-circle me-1"></i>Ingreso de Lote
             </a>
         </div>
     </div>
 
-    <!-- Banner Automático CU11 si existen productos en Stock Mínimo -->
-    <div th:if="${resumen.stockBajo > 0}" class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center shadow-sm mb-4">
-        <div>
-            <i class="bi bi-bell-fill me-2"></i>
-            <strong>ALERTA AUTOMÁTICA DE REPOSICIÓN (CU11):</strong>
-            Hay <strong th:text="${resumen.stockBajo}">1</strong> producto(s) en nivel de stock mínimo o inferior que requieren compra urgente.
-        </div>
-        <a th:href="@{/alertas}" class="btn btn-sm btn-success fw-semibold mt-2 mt-md-0">
-            <i class="bi bi-whatsapp me-1"></i>Ver y Enviar por WhatsApp
-        </a>
+    <!-- Confirmación de envío WhatsApp -->
+    <div th:if="${alertaOk}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-1"></i>
+        <span th:text="${alertaOk}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${alertaError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <span th:text="${alertaError}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 
-    <!-- Tarjetas Semáforo + Stock Mínimo -->
+    <!-- Tarjetas Semáforo -->
     <div class="row g-3 mb-4">
-        <div class="col-12 col-md-3">
+        <div class="col-12 col-md-4">
             <div class="card text-white bg-danger shadow-sm h-100">
                 <div class="card-body">
-                    <h6 class="card-title text-uppercase mb-1">Alerta Roja (&lt; 7 días)</h6>
-                    <h2 class="fw-bold mb-0" th:text="${resumen.totalRojo} + ' Lotes'">0 Lotes</h2>
-                    <small class="d-block mt-2">Retiro o liquidación urgente</small>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-uppercase mb-1">Alerta Roja (&lt; 7 días)</h6>
+                            <h2 class="fw-bold mb-0" th:text="${resumen.totalRojo} + ' Lotes'">0 Lotes</h2>
+                        </div>
+                        <i class="bi bi-exclamation-octagon-fill fs-1 opacity-75"></i>
+                    </div>
+                    <small class="d-block mt-2">Retiro urgente o liquidación inmediata</small>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-3">
+        <div class="col-12 col-md-4">
             <div class="card text-dark bg-warning shadow-sm h-100">
                 <div class="card-body">
-                    <h6 class="card-title text-uppercase mb-1">Alerta Amarilla (7–15 d)</h6>
-                    <h2 class="fw-bold mb-0" th:text="${resumen.totalAmarillo} + ' Lotes'">0 Lotes</h2>
-                    <small class="d-block mt-2">Promoción / exhibición</small>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-uppercase mb-1">Alerta Amarilla (7 a 15 días)</h6>
+                            <h2 class="fw-bold mb-0" th:text="${resumen.totalAmarillo} + ' Lotes'">0 Lotes</h2>
+                        </div>
+                        <i class="bi bi-clock-history fs-1 opacity-75"></i>
+                    </div>
+                    <small class="d-block mt-2">Aplicar promoción / exhibición preferente</small>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-3">
+        <div class="col-12 col-md-4">
             <div class="card text-white bg-success shadow-sm h-100">
                 <div class="card-body">
-                    <h6 class="card-title text-uppercase mb-1">Stock Óptimo (&gt; 15 d)</h6>
-                    <h2 class="fw-bold mb-0" th:text="${resumen.totalVerde} + ' Lotes'">0 Lotes</h2>
-                    <small class="d-block mt-2">Rotación sin riesgo</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-3">
-            <div class="card text-white bg-dark shadow-sm h-100">
-                <div class="card-body">
-                    <h6 class="card-title text-uppercase mb-1 text-warning">Stock Mínimo (CU11)</h6>
-                    <h2 class="fw-bold mb-0" th:text="${resumen.stockBajo} + ' Prod.'">0 Prod.</h2>
-                    <small class="d-block mt-2">Requieren reposición</small>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-uppercase mb-1">Stock Óptimo (&gt; 15 días)</h6>
+                            <h2 class="fw-bold mb-0" th:text="${resumen.totalVerde} + ' Lotes'">0 Lotes</h2>
+                        </div>
+                        <i class="bi bi-check-circle-fill fs-1 opacity-75"></i>
+                    </div>
+                    <small class="d-block mt-2">Rotación normal sin riesgo inmediato</small>
                 </div>
             </div>
         </div>
