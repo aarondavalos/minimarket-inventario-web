@@ -23,6 +23,9 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private String rol; // ADMINISTRADOR o REPONEDOR
 
+    @Column(name = "activo", columnDefinition = "BOOLEAN DEFAULT TRUE")
+    private Boolean activo = true;
+
     public Usuario() {}
 
     public Long getIdUsuario() { return idUsuario; }
@@ -39,4 +42,9 @@ public class Usuario {
 
     public String getRol() { return rol; }
     public void setRol(String rol) { this.rol = rol; }
+
+    public Boolean getActivo() { return activo == null || activo; }
+    public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public boolean isActivo() { return activo == null || activo; }
 }
